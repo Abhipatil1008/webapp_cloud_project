@@ -24,7 +24,7 @@ public class HealthCheckController {
 
 
 
-        if (payload != null) {
+        if (payload != null && !payload.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
