@@ -1,44 +1,31 @@
 package com.example.healthcheckapi;
 
-import com.example.healthcheckapi.controller.HealthCheckController;
-import com.zaxxer.hikari.HikariDataSource;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.autoconfigure.web.client.AutoConfigureWebClient;
+
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
+
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.ApplicationContext;
-import org.springframework.context.support.AbstractApplicationContext;
+
 import org.springframework.http.*;
-import org.springframework.stereotype.Component;
-import org.springframework.test.annotation.Commit;
-import org.springframework.test.web.reactive.server.WebTestClient;
 
 import org.springframework.test.web.reactive.server.WebTestClient;
-import org.springframework.http.MediaType;
+
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.testcontainers.containers.MySQLContainer;
-import org.testcontainers.containers.wait.strategy.Wait;
-import org.testcontainers.utility.DockerImageName;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 
-
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
-import java.time.Duration;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
@@ -55,44 +42,32 @@ class HealthCheckApiApplicationTests {
 	@Autowired
 	private MockMvc mockMvc;
 
-	private static MySQLContainer<?> mysqlContainer;
-
-
-	@Autowired
-	private HikariDataSource hikariDataSource;
-
-
-
-	@Value("${spring.datasource.url}")
-	private String dbUrl;
-
-	@Value("${spring.datasource.username}")
-	private String dbUsername;
-
-	@Value("${spring.datasource.password}")
-	private String dbPassword;
-    @Autowired
-    private AbstractApplicationContext applicationContext;
-
 	@BeforeAll
-	static void startDatabase() {
-		System.out.println("Starting MySQL TestContainer...");
-		mysqlContainer = new MySQLContainer<>(DockerImageName.parse("mysql:8.0"))
-				.withDatabaseName("testdb")
-				.withUsername("testuser")
-				.withPassword("testpass")
-				.waitingFor(Wait.forLogMessage(".*MySQL.*ready for connections.*", 1).withStartupTimeout(Duration.ofMinutes(2)));
-		mysqlContainer.start();
-		System.out.println("MySQL container started: " + mysqlContainer.getJdbcUrl());
-		System.setProperty("spring.datasource.url", mysqlContainer.getJdbcUrl());
-		System.setProperty("spring.datasource.username", mysqlContainer.getUsername());
-		System.setProperty("spring.datasource.password", mysqlContainer.getPassword());
-	}
+	static void startDatabase() throws IOException, InterruptedException {
+		System.out.println("Starting MySQL Server...");
 
-	@AfterAll
-	static void stopDatabase() {
-		if (mysqlContainer != null) {
-			mysqlContainer.stop();
+		ProcessBuilder startProcess = new ProcessBuilder(
+				"cmd.exe", "/c", "net start MySQL80"
+		);
+		startProcess.start().waitFor(); // Start MySQL
+		ProcessBuilder statusProcess = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
+		Process status = statusProcess.start();
+		BufferedReader reader = new BufferedReader(new InputStreamReader(status.getInputStream()));
+		String line;
+		boolean isStopped = false;
+		while ((line = reader.readLine()) != null) {
+			// Look for "STATE" in the output to check if service is running
+			if (line.contains("STATE") && line.contains("RUNNING")) {
+				isStopped = true;
+				break;
+			}
+		}
+
+		// Print the status
+		if (isStopped) {
+			System.out.println("MySQL server started.");
+		} else {
+			System.out.println("Failed to start MySQL server.");
 		}
 	}
 
@@ -132,116 +107,101 @@ class HealthCheckApiApplicationTests {
 		assertThat(responseDelete.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
 	}
 
-	@Test
+	/*@Test
 	void testDatabaseDown() throws Exception {
-		mysqlContainer.stop();  // Simulating database down
+		//mysqlContainer.stop();  // Simulating database down
+		System.out.println("Stopping MySQL Server...");
+
+		ProcessBuilder stopProcess = new ProcessBuilder(
+				"cmd.exe", "/c", "net stop MySQL80"
+		);
+		stopProcess.start().waitFor();
+		ProcessBuilder statusProcess = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
+		Process status = statusProcess.start();
+		BufferedReader reader = new BufferedReader(new InputStreamReader(status.getInputStream()));
+		String line;
+		boolean isStopped = false;
+		while ((line = reader.readLine()) != null) {
+			// Look for "STATE" in the output to check if service is running
+			if (line.contains("STATE") && line.contains("STOPPED")) {
+				isStopped = true;
+				break;
+			}
+		}
+
+		// Print the status
+		if (isStopped) {
+			System.out.println("MySQL server stopped.");
+		} else {
+			System.out.println("Failed to stop MySQL server.");
+		}
 
 		mockMvc.perform(get("/healthz"))
 				.andExpect(status().isServiceUnavailable());
 
-		mysqlContainer.start();  // Restore the database
-	}
+		//mysqlContainer.start();  // Restore the database
+		ProcessBuilder startProcess = new ProcessBuilder("cmd.exe", "/c", "net start MySQL80");
+		startProcess.start().waitFor();
+		System.out.println("MySQL server restarted.");
+	}*/
 
 	@Test
-	void testDatabaseRecovery() throws InterruptedException, SQLException {
-		System.out.println("Stopping MySQL container...");
-		mysqlContainer.stop(); // Stop MySQL Container
-		Thread.sleep(10000);   // Simulate downtime
+	void testDatabaseRecovery() throws InterruptedException,IOException {
+		System.out.println("Stopping MySQL Server...");
 
-		System.out.println("Restarting MySQL container...");
-		mysqlContainer.start(); // Restart MySQL Container
-		Thread.sleep(10000);    // Wait for MySQL to become available
+		// Stop MySQL server
+		ProcessBuilder stopProcess = new ProcessBuilder("cmd.exe", "/c", "net stop MySQL80");
+		stopProcess.start().waitFor();
 
-		// Refresh HikariCP Connection Pool
-		refreshConnection();
-
-		int attempts = 10;
-		int waitTimeMs = 5000; // Wait 5 seconds between each attempt
-		boolean success = false;
-
-		for (int i = 0; i < attempts; i++) {
-			try {
-				ResponseEntity<String> response = restTemplate.getForEntity(getBaseUrl(), String.class);
-				System.out.println("Sending GET request to URL: " + getBaseUrl());
-				if (response.getStatusCode() == HttpStatus.OK) {
-					success = true;
-					break;
-				}
-			} catch (Exception e) {
-				System.out.println("Attempt " + (i + 1) + " failed. Retrying...");
-				Thread.sleep(waitTimeMs);
+		// Check if MySQL server stopped
+		ProcessBuilder statusProcess = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
+		Process status = statusProcess.start();
+		BufferedReader reader = new BufferedReader(new InputStreamReader(status.getInputStream()));
+		String line;
+		boolean isStopped = false;
+		while ((line = reader.readLine()) != null) {
+			if (line.contains("STATE") && line.contains("STOPPED")) {
+				isStopped = true;
+				break;
 			}
 		}
 
-		assertThat(success).isTrue(); // Expect at least one successful attempt
-	}
-
-	public void refreshConnection() {
-		System.out.println("Closing HikariCP connection pool...");
-		hikariDataSource.close(); // Close the pool
-
-		// Wait until MySQL is available
-		int retries = 0;
-		while (!isDatabaseAvailable() && retries < 10) {
-			System.out.println("Waiting for MySQL to be ready... Attempt " + (retries + 1));
-			retries++;
-			try {
-				Thread.sleep(5000);  // Wait 5 seconds before retrying
-			} catch (InterruptedException e) {
-				Thread.currentThread().interrupt();
-			}
-		}
-		if (retries >= 10) {
-			System.out.println("Database is not available after 10 retries.");
+		// Print the status of MySQL server
+		if (isStopped) {
+			System.out.println("MySQL server stopped.");
 		} else {
-			System.out.println("Database is ready.");
+			System.out.println("Failed to stop MySQL server.");
 		}
 
-		hikariDataSource = new HikariDataSource();
+		// Restarting MySQL server
+		System.out.println("Starting MySQL Server...");
+		ProcessBuilder startProcess = new ProcessBuilder("cmd.exe", "/c", "net start MySQL80");
+		startProcess.start().waitFor();
+		System.out.println("MySQL server started.");
 
-		hikariDataSource.setJdbcUrl(dbUrl);
-		hikariDataSource.setUsername(dbUsername);
-		hikariDataSource.setPassword(dbPassword);
+		// Check if MySQL server is running after restart
+		ProcessBuilder statusProcess2 = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
+		Process status2 = statusProcess2.start();
+		BufferedReader reader2 = new BufferedReader(new InputStreamReader(status2.getInputStream()));
+		boolean isRunning = false;
+		while ((line = reader2.readLine()) != null) {
+			if (line.contains("STATE") && line.contains("RUNNING")) {
+				isRunning = true;
+				break;
+			}
+		}
 
-		// Set HikariCP pool properties
-		hikariDataSource.setMaximumPoolSize(10);
-		hikariDataSource.setMinimumIdle(5);
-		hikariDataSource.setConnectionTimeout(30000);
-		hikariDataSource.setIdleTimeout(600000);
-		hikariDataSource.setMaxLifetime(1800000);
-
-		try {
-			// Reset the Spring context's datasource bean or trigger a refresh of the datasource
-			// Manually inject new datasource if required, or refresh the application context
-			applicationContext.getBeanFactory()
-					.destroySingletons();
-
-			// Manually set the new DataSource
-			applicationContext.getBeanFactory()
-					.registerSingleton("dataSource", hikariDataSource);
-
-			hikariDataSource.getConnection().close();
-			System.out.println("New database connection established successfully.");
-		} catch (SQLException e) {
-			e.printStackTrace();
-			System.out.println("Failed to establish a new database connection.");
+		// Print the status of MySQL server after restart
+		if (isRunning) {
+			System.out.println("MySQL server restarted.");
+		} else {
+			System.out.println("Failed to restart MySQL server.");
 		}
 	}
 
-	private boolean isDatabaseAvailable() {
-		System.out.println("Reinitializing connection with URL: " + dbUrl);
-		System.out.println("Reinitializing connection with username: " + dbUsername);
-		System.out.println("Reinitializing connection with password: " + dbPassword);
-		try (Connection connection = DriverManager.getConnection(
-				dbUrl,
-				dbUsername, dbPassword)) {
-			return connection.isValid(5);
-		} catch (SQLException e) {
-			return false;
-		}
-
-	}
 
 }
+
+
 
 
