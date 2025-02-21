@@ -40,6 +40,19 @@ jobs:
         run: mvn clean install -DskipTests
         working-directory: ./HealthCheckAPI
 
+      - name: Wait for MySQL to be ready
+        run: |
+          for i in {1..30}; do
+            if mysqladmin ping -h 127.0.0.1 --silent; then
+              echo "MySQL is ready"
+              exit 0
+            fi
+            echo "Waiting for MySQL..."
+            sleep 2
+          done
+          echo "MySQL failed to start"
+          exit 1
+
       - name: Run tests
         env:
           DB_NAME: healthcheck_db
