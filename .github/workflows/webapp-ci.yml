@@ -52,6 +52,13 @@ jobs:
           done
           echo "MySQL failed to start"
           exit 1
+      - name: Debug Environment Variables
+        run: |
+            echo "DB_USER: $DB_USER"
+            echo "DB_PASSWORD length: ${#DB_PASSWORD}"
+        env:
+            DB_USER: ${{ secrets.DB_USER }}
+            DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
 
       - name: Run tests
         env:
