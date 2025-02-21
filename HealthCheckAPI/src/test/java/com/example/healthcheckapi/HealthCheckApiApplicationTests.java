@@ -42,32 +42,45 @@ class HealthCheckApiApplicationTests {
 	@Autowired
 	private MockMvc mockMvc;
 
+	private static String OS = System.getProperty("os.name").toLowerCase();
+
 	@BeforeAll
 	static void startDatabase() throws IOException, InterruptedException {
 		System.out.println("Starting MySQL Server...");
+		ProcessBuilder startProcess;
+		ProcessBuilder statusProcess;
 
-		ProcessBuilder startProcess = new ProcessBuilder(
-				"cmd.exe", "/c", "net start MySQL80"
-		);
-		startProcess.start().waitFor(); // Start MySQL
-		ProcessBuilder statusProcess = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
+		if (OS.contains("win")) {
+			startProcess = new ProcessBuilder("net", "start", "MySQL80");
+			statusProcess = new ProcessBuilder("sc", "query", "MySQL80");
+		} else {
+			startProcess = new ProcessBuilder("sudo", "service", "mysql", "start");
+			statusProcess = new ProcessBuilder("sudo", "service", "mysql", "status");
+		}
+
+		startProcess.start().waitFor();
+		checkMySQLStatus(statusProcess, "RUNNING");
+	}
+
+	private static void checkMySQLStatus(ProcessBuilder statusProcess, String expectedState) throws IOException {
 		Process status = statusProcess.start();
 		BufferedReader reader = new BufferedReader(new InputStreamReader(status.getInputStream()));
 		String line;
-		boolean isStopped = false;
+		boolean isExpected = false;
+
 		while ((line = reader.readLine()) != null) {
-			// Look for "STATE" in the output to check if service is running
-			if (line.contains("STATE") && line.contains("RUNNING")) {
-				isStopped = true;
+			if ((OS.contains("win") && line.contains("STATE") && line.contains(expectedState)) ||
+					(!OS.contains("win") && line.toLowerCase().contains("active (running)")) && expectedState.equals("RUNNING") ||
+					(!OS.contains("win") && line.toLowerCase().contains("inactive")) && expectedState.equals("STOPPED")) {
+				isExpected = true;
 				break;
 			}
 		}
 
-		// Print the status
-		if (isStopped) {
-			System.out.println("MySQL server started.");
+		if (isExpected) {
+			System.out.println("MySQL server is " + expectedState.toLowerCase() + ".");
 		} else {
-			System.out.println("Failed to start MySQL server.");
+			System.out.println("Failed to confirm MySQL server " + expectedState.toLowerCase() + ".");
 		}
 	}
 
@@ -149,56 +162,39 @@ class HealthCheckApiApplicationTests {
 	void testDatabaseRecovery() throws InterruptedException,IOException {
 		System.out.println("Stopping MySQL Server...");
 
-		// Stop MySQL server
-		ProcessBuilder stopProcess = new ProcessBuilder("cmd.exe", "/c", "net stop MySQL80");
+		ProcessBuilder stopProcess;
+		ProcessBuilder statusProcess;
+
+		if (OS.contains("win")) {
+			stopProcess = new ProcessBuilder("net", "stop", "MySQL80");
+			statusProcess = new ProcessBuilder("sc", "query", "MySQL80");
+		} else {
+			stopProcess = new ProcessBuilder("sudo", "service", "mysql", "stop");
+			statusProcess = new ProcessBuilder("sudo", "service", "mysql", "status");
+		}
+
 		stopProcess.start().waitFor();
+		checkMySQLStatus(statusProcess, "STOPPED");
 
-		// Check if MySQL server stopped
-		ProcessBuilder statusProcess = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
-		Process status = statusProcess.start();
-		BufferedReader reader = new BufferedReader(new InputStreamReader(status.getInputStream()));
-		String line;
-		boolean isStopped = false;
-		while ((line = reader.readLine()) != null) {
-			if (line.contains("STATE") && line.contains("STOPPED")) {
-				isStopped = true;
-				break;
-			}
-		}
-
-		// Print the status of MySQL server
-		if (isStopped) {
-			System.out.println("MySQL server stopped.");
-		} else {
-			System.out.println("Failed to stop MySQL server.");
-		}
-
-		// Restarting MySQL server
 		System.out.println("Starting MySQL Server...");
-		ProcessBuilder startProcess = new ProcessBuilder("cmd.exe", "/c", "net start MySQL80");
-		startProcess.start().waitFor();
-		System.out.println("MySQL server started.");
-
-		// Check if MySQL server is running after restart
-		ProcessBuilder statusProcess2 = new ProcessBuilder("cmd.exe", "/c", "sc query MySQL80");
-		Process status2 = statusProcess2.start();
-		BufferedReader reader2 = new BufferedReader(new InputStreamReader(status2.getInputStream()));
-		boolean isRunning = false;
-		while ((line = reader2.readLine()) != null) {
-			if (line.contains("STATE") && line.contains("RUNNING")) {
-				isRunning = true;
-				break;
-			}
-		}
-
-		// Print the status of MySQL server after restart
-		if (isRunning) {
-			System.out.println("MySQL server restarted.");
+		// Start MySQL
+		ProcessBuilder startProcess;
+		if (OS.contains("win")) {
+			startProcess = new ProcessBuilder("net", "start", "MySQL80");
 		} else {
-			System.out.println("Failed to restart MySQL server.");
+			startProcess = new ProcessBuilder("sudo", "service", "mysql", "start");
 		}
-	}
 
+		startProcess.start().waitFor();
+		checkMySQLStatus(statusProcess, "RUNNING");
+
+		// **Send GET request and check if server responds with HTTP 200 OK**
+		System.out.println("Checking if the service is healthy...");
+
+		ResponseEntity<String> response = restTemplate.getForEntity(getBaseUrl(), String.class);
+
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+	}
 
 }
 
