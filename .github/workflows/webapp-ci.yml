@@ -52,13 +52,19 @@ jobs:
           done
           echo "MySQL failed to start"
           exit 1
-      - name: Debug Environment Variables
-        run: |
-            echo "DB_USER: $DB_USER"
-            echo "DB_PASSWORD length: ${#DB_PASSWORD}"
+
+      - name: Debug Secrets
         env:
             DB_USER: ${{ secrets.DB_USER }}
             DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+            echo "DB_USER: ${DB_USER}"
+            echo "DB_PASSWORD length: ${#DB_PASSWORD}"
+      
+      - name: Check if MySQL database exists
+        run: |
+            echo "Checking if database healthcheck_db exists..."
+            mysql -h 127.0.0.1 -u"${{ secrets.DB_USER }}" -p"${{ secrets.DB_PASSWORD }}" -e "SHOW DATABASES;"
 
       - name: Run tests
         env:
