@@ -38,6 +38,7 @@ jobs:
 
       - name: Install dependencies
         run: mvn clean install -DskipTests
+        working-directory: ./HealthCheckAPI
 
       - name: Run tests
         env:
@@ -45,6 +46,7 @@ jobs:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         run: mvn test
+        working-directory: ./HealthCheckAPI
 
       - name: Upload test results (optional)
         uses: actions/upload-artifact@v4
