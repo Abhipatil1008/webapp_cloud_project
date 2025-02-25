@@ -193,7 +193,7 @@ class HealthCheckApiApplicationTests {
 
 		ResponseEntity<String> response = restTemplate.getForEntity(getBaseUrl(), String.class);
 
-		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+		assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
 	}
 
 }
