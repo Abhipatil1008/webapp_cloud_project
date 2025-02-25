@@ -37,7 +37,7 @@ echo "MySQL database setup completed!"
 echo "========================"
 
 echo "========================"
-echo "👤 Creating application user and group..."
+echo "Creating application user and group..."
 echo "========================"
 # Create a new group and user
 if ! getent group webappgroup > /dev/null; then
@@ -55,7 +55,7 @@ echo "========================"
 sudo mkdir -p /opt/csye6225
 
 # Move and unzip the application (assumes ZIP is already on the server)
-sudo unzip /root/Abhishek_Patil_002319098_1.zip -d /opt/csye6225/
+sudo unzip /root/*.zip -d /opt/csye6225/
 
 # Set permissions
 sudo chown -R webappuser:webappgroup /opt/csye6225
