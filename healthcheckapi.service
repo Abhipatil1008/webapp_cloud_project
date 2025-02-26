@@ -1,0 +1,14 @@
+[Unit]
+Description=HealthCheckAPI Spring Boot Application
+After=network.target
+
+[Service]
+User=csye6225
+Group=csye6225
+WorkingDirectory=/opt/healthcheckapi
+ExecStart=/usr/bin/java -jar /opt/healthcheckapi/HealthCheckAPI.jar
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

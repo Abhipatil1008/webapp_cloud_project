@@ -1,0 +1,36 @@
+name: Packer Status Check
+
+on:
+  pull_request:
+    branches:
+      - main  
+
+jobs:
+  packer-check:
+    name: Validate Packer Template
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install HashiCorp Packer
+        uses: hashicorp/setup-packer@v2
+        with:
+          version: ">= 1.0.0, < 2.0.0"  
+
+      - name: Run Packer Format Check
+        id: fmt
+        run: |
+          packer fmt -check -diff .
+        continue-on-error: true  # Allow capturing exit code
+
+      - name: Fail if Packer fmt modified files
+        if: steps.fmt.outcome == 'failure'
+        run: |
+          echo "Packer formatting check failed. Run 'packer fmt .' locally to fix formatting."
+          exit 1
+
+      - name: Run Packer Validate
+        run: |
+          packer validate .
