@@ -47,6 +47,7 @@ jobs:
           cd HealthCheckAPI
           mvn clean package -DskipTests
           cp target/*.jar /tmp/healthcheckapi.jar
+          cd ..
           packer validate .
         env:
           DB_USER: ${{ secrets.DB_USER }}
