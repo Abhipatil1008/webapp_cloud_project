@@ -43,5 +43,11 @@ jobs:
 
       - name: Run Packer Validate
         run: |
+          # Build the artifact (Spring Boot application)
+          mvn clean package -DskipTests
           cp target/*.jar /tmp/healthcheckapi.jar
           packer validate .
+        env:
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          
