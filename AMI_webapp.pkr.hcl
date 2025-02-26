@@ -1,11 +1,11 @@
 packer {
   required_plugins {
     amazon = {
-      version = ">= 1.0.0", "< 2.0.0"
+      version = ">= 1.0.0, < 2.0.0"
       source  = "github.com/hashicorp/amazon"
     }
     googlecompute = {
-      version = ">= 1.0.0", "< 2.0.0"
+      version = ">= 1.0.0, < 2.0.0"
       source  = "github.com/hashicorp/googlecompute"
     }
   }
@@ -36,11 +36,6 @@ variable "db_password" {
 source "amazon-ebs" "ubuntu" {
   ami_name      = "healthcheckapi-image-{{timestamp}}"
   profile      = var.profile_name  
-  provisioner "shell" {
-    inline = [
-      "echo Profile Name: ${var.profile_name}"
-    ]
-  }
   region        = var.aws_region
   instance_type = "t2.micro"
   source_ami    = "ami-04b4f1a9cf54c11d0"
@@ -59,7 +54,6 @@ source "googlecompute" "ubuntu" {
   zone            = "us-central1-a"
   image_name      = "healthcheckapi-image-{{timestamp}}"
   image_family    = "healthcheckapi-family"
-  image_project   = var.gcp_project_id
 }
 
 build {
