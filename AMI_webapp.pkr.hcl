@@ -35,7 +35,7 @@ variable "db_password" {
 
 source "amazon-ebs" "ubuntu" {
   ami_name      = "healthcheckapi-image-{{timestamp}}"
-  profile      = var.profile_name  
+  profile       = var.profile_name
   region        = var.aws_region
   instance_type = "t2.micro"
   source_ami    = "ami-04b4f1a9cf54c11d0"
@@ -44,16 +44,16 @@ source "amazon-ebs" "ubuntu" {
       is-default = "true"
     }
   }
-  ssh_username  = "ubuntu"
+  ssh_username = "ubuntu"
 }
 
 source "googlecompute" "ubuntu" {
-  project_id      = var.gcp_project_id
-  source_image    = "ubuntu-2404-lts"
-  machine_type    = "e2-medium"
-  zone            = "us-central1-a"
-  image_name      = "healthcheckapi-image-{{timestamp}}"
-  image_family    = "healthcheckapi-family"
+  project_id   = var.gcp_project_id
+  source_image = "ubuntu-2404-lts"
+  machine_type = "e2-medium"
+  zone         = "us-central1-a"
+  image_name   = "healthcheckapi-image-{{timestamp}}"
+  image_family = "healthcheckapi-family"
 }
 
 build {
@@ -66,7 +66,7 @@ build {
       "echo '========================'",
       "sudo apt-get update -y && sudo apt-get upgrade -y",
       "sudo apt-get install -y unzip",
-      
+
       "echo '========================'",
       "echo 'Installing required software (Java, Maven, MySQL)...'",
       "echo '========================'",
@@ -104,8 +104,8 @@ build {
   }
 
   provisioner "file" {
-    source      = "/tmp/healthcheckapi.jar"   # Path where the artifact is stored temporarily
-    destination = "/home/csye6225/healthcheckapi.jar"  # Destination in the custom image
+    source      = "/tmp/healthcheckapi.jar"           # Path where the artifact is stored temporarily
+    destination = "/home/csye6225/healthcheckapi.jar" # Destination in the custom image
   }
 
   provisioner "file" {
