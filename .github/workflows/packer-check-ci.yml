@@ -18,7 +18,10 @@ jobs:
         uses: hashicorp/setup-packer@v2
         with:
           version: latest  
-
+          
+      - name: Initialize Packer plugins
+        run: packer init .
+        
       - name: Run Packer Format Check
         id: fmt
         run: |
