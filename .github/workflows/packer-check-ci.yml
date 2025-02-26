@@ -14,11 +14,18 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Set up Packer variables
+        run: |
+          echo "export PACKER_VAR_db_user=${{ secrets.DB_USER }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_db_password=${{ secrets.DB_PASSWORD }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_gcp_project_id=${{ secrets.GCP_PROJECT_ID }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_profile_name=${{ secrets.PROFILE_NAME }}" >> $GITHUB_ENV
+
       - name: Install HashiCorp Packer
         uses: hashicorp/setup-packer@v2
         with:
           version: latest  
-          
+
       - name: Initialize Packer plugins
         run: packer init .
         
