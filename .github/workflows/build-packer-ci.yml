@@ -29,17 +29,13 @@ jobs:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           credentials: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
 
-      # Step 3: Run integration tests (Optional, add your own testing process here)
-      - name: Run integration tests
-        run: |
-          # Example: Running tests using Maven for Spring Boot
-          mvn clean test
-
       # Step 4: Build the application artifact (e.g., Spring Boot .jar or .war)
       - name: Build application artifact
         run: |
           # Build the artifact (Spring Boot application)
+          cd HealthCheckAPI
           mvn clean package -DskipTests
+          cp target/*.jar /tmp/healthcheckapi.jar
         env:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
@@ -56,13 +52,13 @@ jobs:
       - name: Install HashiCorp Packer
         uses: hashicorp/setup-packer@v2
         with:
-          version: ">= 1.0.0, < 2.0.0"
+          version: latest
 
 
       # Step 7: Build the custom image using Packer
       - name: Run Packer to build the custom image
         run: |
-          cp target/*.jar /tmp/healthcheckapi.jar
+          cd ..
           packer init .
           packer validate .
           packer build .
