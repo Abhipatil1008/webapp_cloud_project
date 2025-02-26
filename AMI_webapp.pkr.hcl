@@ -52,6 +52,7 @@ source "googlecompute" "ubuntu" {
   zone         = "us-central1-a"
   image_name   = "healthcheckapi-image-{{timestamp}}"
   image_family = "healthcheckapi-family"
+  ssh_username = "ubuntu"
 }
 
 build {
