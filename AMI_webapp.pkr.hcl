@@ -15,13 +15,21 @@ variable "aws_region" {
   default = "us-east-1"
 }
 
-variable "profile_name" {default = "default-profile"}
+variable "profile_name" {
+  default = "default-profile"
+}
 
-variable "gcp_project_id" {default = "default-project"}
+variable "gcp_project_id" {
+  default = "default-project"
+}
 
-variable "db_user" {default = "default-user"}
+variable "db_user" {
+  default = "default-user"
+}
 
-variable "db_password" {default = "default-pass"}
+variable "db_password" {
+  default = "default-pass"
+}
 
 source "amazon-ebs" "ubuntu" {
   ami_name      = "healthcheckapi-image-{{timestamp}}"
