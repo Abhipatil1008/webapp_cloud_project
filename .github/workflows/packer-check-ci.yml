@@ -44,6 +44,7 @@ jobs:
       - name: Run Packer Validate
         run: |
           # Build the artifact (Spring Boot application)
+          cd HealthCheckAPI
           mvn clean package -DskipTests
           cp target/*.jar /tmp/healthcheckapi.jar
           packer validate .
