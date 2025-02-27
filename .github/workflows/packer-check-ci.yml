@@ -25,6 +25,11 @@ jobs:
         uses: hashicorp/setup-packer@v2
         with:
           version: latest  
+      
+      - name: Copy application.properties to /tmp/ #copying the .properties file
+        run: cp HealthCheckAPI/src/main/resources/application.properties /tmp/application.properties
+
+        
 
       - name: Initialize Packer plugins
         run: packer init .
