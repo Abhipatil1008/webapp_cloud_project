@@ -5,8 +5,9 @@ After=network.target
 [Service]
 User=csye6225
 Group=csye6225
-WorkingDirectory=/opt/healthcheckapi
-ExecStart=/usr/bin/java -jar /opt/healthcheckapi/HealthCheckAPI.jar
+EnvironmentFile=/etc/environment
+WorkingDirectory=/home/csye6225
+ExecStart=/usr/bin/java -jar /home/csye6225/healthcheckapi.jar
 Restart=always
 RestartSec=10
 

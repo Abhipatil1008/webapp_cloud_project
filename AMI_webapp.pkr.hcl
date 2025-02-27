@@ -16,19 +16,19 @@ variable "aws_region" {
 }
 
 variable "profile_name" {
-  default = "default-profile"
+  default = "dev"
 }
 
 variable "gcp_project_id" {
-  default = "default-project"
+  default = "dev-project-451905"
 }
 
 variable "db_user" {
-  default = "default-user"
+  default = "appuser"
 }
 
 variable "db_password" {
-  default = "default-pass"
+  default = "mysql@aws"
 }
 
 source "amazon-ebs" "ubuntu" {
@@ -43,16 +43,21 @@ source "amazon-ebs" "ubuntu" {
     }
   }
   ssh_username = "ubuntu"
+  ssh_timeout  = "10m"
+  tags = {
+    Name = "HealthCheckAPI-Instance"
+  }
 }
 
 source "googlecompute" "ubuntu" {
-  project_id   = var.gcp_project_id
-  source_image = "ubuntu-2404-lts"
-  machine_type = "e2-medium"
-  zone         = "us-central1-a"
-  image_name   = "healthcheckapi-image-{{timestamp}}"
-  image_family = "healthcheckapi-family"
-  ssh_username = "ubuntu"
+  project_id          = var.gcp_project_id
+  source_image_family = "ubuntu-2404-lts-amd64"
+  machine_type        = "e2-medium"
+  zone                = "us-central1-a"
+  image_name          = "healthcheckapi-image-{{timestamp}}"
+  image_family        = "healthcheckapi-family"
+  ssh_username        = "ubuntu"
+  ssh_timeout         = "10m"
 }
 
 build {
@@ -103,20 +108,48 @@ build {
   }
 
   provisioner "file" {
-    source      = "/tmp/healthcheckapi.jar"           # Path where the artifact is stored temporarily
-    destination = "/home/csye6225/healthcheckapi.jar" # Destination in the custom image
-  }
-
-  provisioner "file" {
-    source      = "healthcheckapi.service"
-    destination = "/etc/systemd/system/healthcheckapi.service"
+    source      = "/tmp/healthcheckapi.jar" # "/tmp/healthcheckapi.jar" Path where the artifact is stored temporarily, when running locally use- "C:\\tmp\\healthcheckapi.jar"
+    destination = "/tmp/healthcheckapi.jar"
   }
 
   provisioner "shell" {
     inline = [
+      "sudo mv /tmp/healthcheckapi.jar /home/csye6225/healthcheckapi.jar",
+      "sudo chown csye6225:csye6225 /home/csye6225/healthcheckapi.jar"
+    ]
+  }
+
+  provisioner "file" {
+    source      = "/tmp/application.properties" # moving .properties file for the application to run properly
+    destination = "/tmp/application.properties"
+  }
+
+  provisioner "shell" {
+    inline = [
+      "sudo mv /tmp/application.properties /home/csye6225/application.properties",
+      "sudo chown csye6225:csye6225 /home/csye6225/application.properties"
+    ]
+  }
+
+  provisioner "shell" {
+    inline = [
+      "echo 'DB_USER=${var.db_user}' | sudo tee -a /etc/environment", # setting environment variables DB_USER and DB_PASSWORD, since they are present in the .properties
+      "echo 'DB_PASSWORD=${var.db_password}' | sudo tee -a /etc/environment"
+    ]
+  }
+
+  provisioner "file" {
+    source      = "healthcheckapi.service"
+    destination = "/tmp/healthcheckapi.service"
+  }
+
+  provisioner "shell" {
+    inline = [
+      "sudo mv /tmp/healthcheckapi.service /etc/systemd/system/healthcheckapi.service",
       "sudo systemctl daemon-reload",
       "sudo systemctl enable healthcheckapi",
       "sudo systemctl start healthcheckapi"
     ]
   }
+
 }

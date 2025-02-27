@@ -28,6 +28,19 @@ jobs:
         with:
           project_id: ${{ secrets.GCP_PROJECT_ID }}
           credentials: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+      
+      - name: Decode GCP Service Account Key (Linux)
+        run: echo "${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}" | base64 --decode > "$HOME/gcp-key.json"
+      
+      - name: Authenticate with gcloud
+        run: gcloud auth activate-service-account --key-file="$HOME/gcp-key.json"
+
+      - name: Set GOOGLE_APPLICATION_CREDENTIALS
+        run: echo "$HOME/gcp-key.json" > $GITHUB_ENV && echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/gcp-key.json" >> $GITHUB_ENV
+
+      - name: Copy application.properties to /tmp/
+        run: cp HealthCheckAPI/src/main/resources/application.properties /tmp/application.properties
+      
 
       # Step 4: Build the application artifact (e.g., Spring Boot .jar or .war)
       - name: Build application artifact
