@@ -1,0 +1,81 @@
+name: Build Packer Custom Image
+
+on:
+  push:
+    branches:
+      - main 
+    paths:
+      - '**/*.hcl' 
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Step 1: Checkout the repository
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # Step 2: Set up AWS CLI and GCP SDK
+      - name: Set up AWS CLI
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          region: ${{ secrets.AWS_REGION }}
+
+      - name: Set up GCP CLI
+        uses: google-github-actions/setup-gcloud@v2
+        with:
+          project_id: ${{ secrets.GCP_PROJECT_ID }}
+          credentials: ${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}
+      
+      - name: Decode GCP Service Account Key (Linux)
+        run: echo "${{ secrets.GCP_SERVICE_ACCOUNT_JSON }}" | base64 --decode > "$HOME/gcp-key.json"
+      
+      - name: Authenticate with gcloud
+        run: gcloud auth activate-service-account --key-file="$HOME/gcp-key.json"
+
+      - name: Set GOOGLE_APPLICATION_CREDENTIALS
+        run: echo "$HOME/gcp-key.json" > $GITHUB_ENV && echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/gcp-key.json" >> $GITHUB_ENV
+
+      - name: Copy application.properties to /tmp/
+        run: cp HealthCheckAPI/src/main/resources/application.properties /tmp/application.properties
+      
+
+      # Step 4: Build the application artifact (e.g., Spring Boot .jar or .war)
+      - name: Build application artifact
+        run: |
+          # Build the artifact (Spring Boot application)
+          cd HealthCheckAPI
+          mvn clean package -DskipTests
+          cp target/*.jar /tmp/healthcheckapi.jar
+        env:
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          
+      # Step 5: Set up Packer variables
+      - name: Set up Packer variables
+        run: |
+          echo "export PACKER_VAR_db_user=${{ secrets.DB_USER }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_db_password=${{ secrets.DB_PASSWORD }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_gcp_project_id=${{ secrets.GCP_PROJECT_ID }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_profile_name=${{ secrets.PROFILE_NAME }}" >> $GITHUB_ENV
+
+      # Step 6: Install Packer (if not already installed)
+      - name: Install HashiCorp Packer
+        uses: hashicorp/setup-packer@v2
+        with:
+          version: latest
+
+
+      # Step 7: Build the custom image using Packer
+      - name: Run Packer to build the custom image
+        run: |
+          cd ..
+          packer init .
+          packer validate .
+          packer build .
+
+      # Step 8: Clean up (optional but recommended)
+      - name: Clean up temporary files
+        run: rm -rf /tmp/*

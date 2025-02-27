@@ -1,0 +1,60 @@
+name: Packer Status Check
+
+on:
+  pull_request:
+    branches:
+      - main  
+
+jobs:
+  packer-check:
+    name: Validate Packer Template
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Packer variables
+        run: |
+          echo "export PACKER_VAR_db_user=${{ secrets.DB_USER }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_db_password=${{ secrets.DB_PASSWORD }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_gcp_project_id=${{ secrets.GCP_PROJECT_ID }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_profile_name=${{ secrets.PROFILE_NAME }}" >> $GITHUB_ENV
+
+      - name: Install HashiCorp Packer
+        uses: hashicorp/setup-packer@v2
+        with:
+          version: latest  
+      
+      - name: Copy application.properties to /tmp/ #copying the .properties file
+        run: cp HealthCheckAPI/src/main/resources/application.properties /tmp/application.properties
+
+        
+
+      - name: Initialize Packer plugins
+        run: packer init .
+        
+      - name: Run Packer Format Check
+        id: fmt
+        run: |
+          packer fmt -check -diff .
+        continue-on-error: true  # Allow capturing exit code
+
+      - name: Fail if Packer fmt modified files
+        if: steps.fmt.outcome == 'failure'
+        run: |
+          echo "Packer formatting check failed. Run 'packer fmt .' locally to fix formatting."
+          exit 1
+
+      - name: Run Packer Validate
+        run: |
+          # Build the artifact (Spring Boot application)
+          cd HealthCheckAPI
+          mvn clean package -DskipTests
+          cp target/*.jar /tmp/healthcheckapi.jar
+          cd ..
+          packer validate .
+        env:
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          
