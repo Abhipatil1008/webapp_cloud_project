@@ -108,7 +108,7 @@ build {
   }
 
   provisioner "file" {
-    source      = "/tmp/healthcheckapi.jar" # "/tmp/healthcheckapi.jar" Path where the artifact is stored temporarily. When running locally use: "C:\\tmp\\healthcheckapi.jar"
+    source      = "/tmp/healthcheckapi.jar" # "/tmp/healthcheckapi.jar" path where the artifact is stored temporarily. When running locally use: "C:\\tmp\\healthcheckapi.jar"
     destination = "/tmp/healthcheckapi.jar"
   }
 

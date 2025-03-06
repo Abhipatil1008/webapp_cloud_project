@@ -79,4 +79,4 @@ jobs:
 
       # Step 8: Clean up (optional but recommended)
       - name: Clean up temporary files
-        run: rm -rf /tmp/*
+        run: rm -rf /tmp/* || true
