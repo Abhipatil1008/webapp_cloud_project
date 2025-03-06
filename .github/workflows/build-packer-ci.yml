@@ -72,7 +72,7 @@ jobs:
       # Step 7: Build the custom image using Packer
       - name: Run Packer to build the custom image
         run: |
-          cd ..
+          cd $GITHUB_WORKSPACE
           packer init .
           packer validate .
           packer build .
