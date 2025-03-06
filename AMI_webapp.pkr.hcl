@@ -108,7 +108,7 @@ build {
   }
 
   provisioner "file" {
-    source      = "/tmp/healthcheckapi.jar" # "/tmp/healthcheckapi.jar" Path where the artifact is stored temporarily, when running locally use- "C:\\tmp\\healthcheckapi.jar"
+    source      = "/tmp/healthcheckapi.jar" # "/tmp/healthcheckapi.jar" Path where the artifact is stored temporarily. when running locally use- "C:\\tmp\\healthcheckapi.jar"
     destination = "/tmp/healthcheckapi.jar"
   }
 
@@ -120,7 +120,7 @@ build {
   }
 
   provisioner "file" {
-    source      = "/tmp/application.properties" # moving .properties file for the application to run properly
+    source      = "/tmp/application.properties" # /tmp/application.properties Path where the artifact is stored temporarily. Moving .properties file for the application to run properly. When running locally use- C:\\Users\\Microsoft\\Desktop\\CSYEGithub\\WorkHereOnAssignments\\webapp_remote\\HealthCheckAPI\\src\\main\\resources\\application.properties
     destination = "/tmp/application.properties"
   }
 
