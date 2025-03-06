@@ -36,7 +36,7 @@ jobs:
         run: gcloud auth activate-service-account --key-file="$HOME/gcp-key.json"
 
       - name: Set GOOGLE_APPLICATION_CREDENTIALS
-        run: echo "$HOME/gcp-key.json" > $GITHUB_ENV && echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/gcp-key.json" >> $GITHUB_ENV
+        run: echo "GOOGLE_APPLICATION_CREDENTIALS=$HOME/gcp-key.json" >> $GITHUB_ENV
 
       - name: Copy application.properties to /tmp/
         run: cp HealthCheckAPI/src/main/resources/application.properties /tmp/application.properties
