@@ -32,11 +32,11 @@ variable "db_password" {
 }
 
 variable "aws_demo_account_id" {
-  default = "515966494872"  # Replace with the actual AWS demo account ID
+  default = "515966494872" # Replace with the actual AWS demo account ID
 }
 
 variable "gcp_demo_project_number" {
-  default = "488704979361"  # Replace with your actual demo project number
+  default = "488704979361" # Replace with your actual demo project number
 }
 
 source "amazon-ebs" "ubuntu" {
@@ -160,7 +160,7 @@ build {
     ]
   }
 
-    provisioner "shell" {
+  provisioner "shell" {
     inline = [
       "echo '========================'",
       "echo 'Sharing AWS AMI with Demo Account...'",
@@ -172,7 +172,7 @@ build {
       "echo '========================'",
       "echo 'Sharing GCP Image to Demo Project...'",
       "echo '========================'",
-      
+
       # Sharing the image with the gcp demo project
       "gcloud compute images add-iam-policy-binding ${self.image_name} --project=${var.gcp_project_id} --member='project:${var.gcp_demo_project_number}' --role='roles/compute.imageUser'"
     ]
