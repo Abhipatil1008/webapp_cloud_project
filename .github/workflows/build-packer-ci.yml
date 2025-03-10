@@ -61,6 +61,8 @@ jobs:
           echo "export PACKER_VAR_gcp_project_id=${{ secrets.GCP_PROJECT_ID }}" >> $GITHUB_ENV
           echo "export PACKER_VAR_profile_name=${{ secrets.PROFILE_NAME }}" >> $GITHUB_ENV
           echo "export PACKER_VAR_aws_region=${{ secrets.AWS_REGION }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_aws_demo_account_id=${{ secrets.AWS_DEMO_ACCOUNT_ID }}" >> $GITHUB_ENV
+          echo "export PACKER_VAR_gcp_demo_project_number=${{ secrets.GCP_DEMO_PROJECT_NUMBER }}" >> $GITHUB_ENV
 
       # Step 6: Install Packer (if not already installed)
       - name: Install HashiCorp Packer
