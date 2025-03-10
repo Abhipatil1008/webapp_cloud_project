@@ -31,6 +31,14 @@ variable "db_password" {
   default = "mysql@aws"
 }
 
+variable "aws_demo_account_id" {
+  default = "515966494872"  # Replace with the actual AWS demo account ID
+}
+
+variable "gcp_demo_project_number" {
+  default = "488704979361"  # Replace with your actual demo project number
+}
+
 source "amazon-ebs" "ubuntu" {
   ami_name      = "healthcheckapi-image-{{timestamp}}"
   profile       = var.profile_name
@@ -152,4 +160,21 @@ build {
     ]
   }
 
+    provisioner "shell" {
+    inline = [
+      "echo '========================'",
+      "echo 'Sharing AWS AMI with Demo Account...'",
+      "echo '========================'",
+
+      # Sharing the AMI with the AWS demo account
+      "aws ec2 modify-image-attribute --image-id ${self.ami_id} --launch-permission 'Add=[{\"UserId\":\"${var.aws_demo_account_id}\"}]' --region ${var.aws_region} --profile ${var.profile_name}",
+
+      "echo '========================'",
+      "echo 'Sharing GCP Image to Demo Project...'",
+      "echo '========================'",
+      
+      # Sharing the image with the gcp demo project
+      "gcloud compute images add-iam-policy-binding ${self.image_name} --project=${var.gcp_project_id} --member='project:${var.gcp_demo_project_number}' --role='roles/compute.imageUser'"
+    ]
+  }
 }
