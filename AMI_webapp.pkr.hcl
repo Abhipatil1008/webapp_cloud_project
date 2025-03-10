@@ -141,7 +141,7 @@ build {
 
   provisioner "shell" {
     inline = [
-      "echo 'DB_USER=${var.db_user}' | sudo tee -a /etc/environment", # Setting environment variables DB_USER and DB_PASSWORD, since they are present in the .properties
+      "echo 'DB_USER=${var.db_user}' | sudo tee -a /etc/environment", # Setting environment variables DB_USER & DB_PASSWORD, since they are present in the .properties
       "echo 'DB_PASSWORD=${var.db_password}' | sudo tee -a /etc/environment"
     ]
   }
