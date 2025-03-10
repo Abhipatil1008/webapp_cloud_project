@@ -82,6 +82,7 @@ jobs:
       - name: Retrieve and Share AWS AMI
         env:
             AWS_REGION: ${{ secrets.AWS_REGION }}
+            AWS_DEMO_ACCOUNT_ID: ${{ secrets.AWS_DEMO_ACCOUNT_ID }}
         run: |
             echo "Fetching latest AWS AMI ID..."
             AMI_ID=$(aws ec2 describe-images --owners self --filters Name=name,Values=healthcheckapi-image-* --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' --output text --region $AWS_REGION)
@@ -89,21 +90,24 @@ jobs:
   
             if [ -n "$AMI_ID" ]; then
               echo "Sharing AWS AMI with Demo Account..."
-              aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission "Add=[{\"UserId\":\"${{ secrets.AWS_DEMO_ACCOUNT_ID }}\"}]" --region $AWS_REGION
+              aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission "Add=[{\"UserId\":\"$AWS_DEMO_ACCOUNT_ID\"}]" --region $AWS_REGION
             else
               echo "No AMI found!"
               exit 1
             fi
   
       - name: Retrieve and Share GCP Image
+        env:
+            GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
+            GCP_DEMO_PROJECT_NUMBER: ${{ secrets.GCP_DEMO_PROJECT_NUMBER }}
         run: |
             echo "Fetching latest GCP Image Name..."
-            IMAGE_NAME=$(gcloud compute images list --project="${{ secrets.GCP_PROJECT_ID }}" --filter="name:healthcheckapi-image-*" --sort-by="~creationTimestamp" --limit=1 --format="value(name)")
+            IMAGE_NAME=$(gcloud compute images list --project="$GCP_PROJECT_ID" --filter="name:healthcheckapi-image-*" --sort-by="~creationTimestamp" --limit=1 --format="value(name)")
             echo "GCP Image: $IMAGE_NAME"
 
             if [ -n "$IMAGE_NAME" ]; then
               echo "Sharing GCP Image with Demo Project..."
-              gcloud compute images add-iam-policy-binding "$IMAGE_NAME" --project="${{ secrets.GCP_PROJECT_ID }}" --member="project:${{ secrets.GCP_DEMO_PROJECT_NUMBER }}" --role="roles/compute.imageUser"
+              gcloud compute images add-iam-policy-binding "$IMAGE_NAME" --project="$GCP_PROJECT_ID" --member="project:$GCP_DEMO_PROJECT_NUMBER" --role="roles/compute.imageUser"
             else
               echo "No GCP Image found!"
             exit 1
