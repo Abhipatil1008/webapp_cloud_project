@@ -166,15 +166,25 @@ build {
       "echo 'Sharing AWS AMI with Demo Account...'",
       "echo '========================'",
 
-      # Sharing the AMI with the AWS demo account
-      "aws ec2 modify-image-attribute --image-id ${self.ami_id} --launch-permission 'Add=[{\"UserId\":\"${var.aws_demo_account_id}\"}]' --region ${var.aws_region} --profile ${var.profile_name}",
+      # Retrieve the latest AWS AMI ID
+      "AMI_ID=$(aws ec2 describe-images --owners self --filters Name=name,Values=healthcheckapi-image-* --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' --output text --region ${var.aws_region} --profile ${var.profile_name})",
+
+      "echo 'AMI ID Retrieved: $AMI_ID'",
+
+      # Share the AMI with the AWS demo account
+      "aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission 'Add=[{\"UserId\":\"${var.aws_demo_account_id}\"}]' --region ${var.aws_region} --profile ${var.profile_name}",
 
       "echo '========================'",
       "echo 'Sharing GCP Image to Demo Project...'",
       "echo '========================'",
 
-      # Sharing the image with the gcp demo project
-      "gcloud compute images add-iam-policy-binding ${self.image_name} --project=${var.gcp_project_id} --member='project:${var.gcp_demo_project_number}' --role='roles/compute.imageUser'"
+      # Retrieve the latest GCP image name
+      "IMAGE_NAME=$(gcloud compute images list --project=${var.gcp_project_id} --filter='name:healthcheckapi-image-*' --sort-by=~creationTimestamp --limit=1 --format='value(name)')",
+
+      "echo 'GCP Image Name Retrieved: $IMAGE_NAME'",
+
+      # Share the GCP image with the demo project
+      "gcloud compute images add-iam-policy-binding $IMAGE_NAME --project=${var.gcp_project_id} --member='project:${var.gcp_demo_project_number}' --role='roles/compute.imageUser'"
     ]
   }
 }
