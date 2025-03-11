@@ -107,6 +107,7 @@ jobs:
         env:
             GCP_PROJECT_ID: ${{ secrets.GCP_PROJECT_ID }}
             GCP_DEMO_PROJECT_NUMBER: ${{ secrets.GCP_DEMO_PROJECT_NUMBER }}
+            DEMO_SERVICE_ACCOUNT: ${{ secrets.GCP_DEMO_SERVICE_ACCOUNT }}
         run: |
             echo "Fetching latest GCP Image Name..."
             IMAGE_NAME=$(gcloud compute images list --project="$GCP_PROJECT_ID" --filter="name:healthcheckapi-image-*" --sort-by="~creationTimestamp" --limit=1 --format="value(name)")
@@ -114,7 +115,10 @@ jobs:
 
             if [ -n "$IMAGE_NAME" ]; then
               echo "Sharing GCP Image with Demo Project..."
-              gcloud compute images add-iam-policy-binding "$IMAGE_NAME" --project="$GCP_PROJECT_ID" --member="project:$GCP_DEMO_PROJECT_NUMBER" --role="roles/compute.imageUser"
+              gcloud compute images add-iam-policy-binding "$IMAGE_NAME" \
+              --project="$GCP_PROJECT_ID" \
+              --member="serviceAccount:$DEMO_SERVICE_ACCOUNT" \
+              --role="roles/compute.imageUser"
             else
               echo "No GCP Image found!"
             exit 1
