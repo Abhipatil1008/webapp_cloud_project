@@ -32,7 +32,7 @@ variable "db_password" {
 }
 
 variable "aws_demo_account_id" {
-  default = "515966494872" # Replace with the actual AWS demo account ID
+  default = "515966494872" # Replace with the actual AWS demo account id
 }
 
 variable "gcp_demo_project_number" {
