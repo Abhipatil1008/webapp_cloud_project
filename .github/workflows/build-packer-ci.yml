@@ -90,9 +90,14 @@ jobs:
   
             if [ -n "$AMI_ID" ]; then
               echo "Sharing AWS AMI with Demo Account..."
-              echo "Final AWS command:"
-              echo aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission Add=UserId=$AWS_DEMO_ACCOUNT_ID --region $AWS_REGION
-              aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission Add=UserId=$AWS_DEMO_ACCOUNT_ID --region $AWS_REGION
+              # Create a JSON file with the launch permission
+              echo "{\"LaunchPermission\": {\"Add\": [{\"UserId\": \"$AWS_DEMO_ACCOUNT_ID\"}]}}" > launch-permission.json
+              # checking the json file
+              cat launch-permission.json
+              # Run the AWS CLI command using the JSON file
+              aws ec2 modify-image-attribute --image-id $AMI_ID --cli-input-json file://launch-permission.json --region $AWS_REGION
+              # Clean up the temporary JSON file
+              rm launch-permission.json
             else
               echo "No AMI found!"
               exit 1
