@@ -90,7 +90,7 @@ jobs:
   
             if [ -n "$AMI_ID" ]; then
               echo "Sharing AWS AMI with Demo Account..."
-              aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission "Add=[{\"UserId\":\"$AWS_DEMO_ACCOUNT_ID\"}]" --region $AWS_REGION
+              aws ec2 modify-image-attribute --image-id $AMI_ID --launch-permission 'Add=[{"UserId":"'$AWS_DEMO_ACCOUNT_ID'"}]' --region $AWS_REGION
             else
               echo "No AMI found!"
               exit 1
