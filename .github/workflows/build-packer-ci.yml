@@ -3,9 +3,7 @@ name: Build Packer Custom Image
 on:
   push:
     branches:
-      - main 
-    paths:
-      - '**/*.hcl' 
+      - main  
 
 jobs:
   build:
