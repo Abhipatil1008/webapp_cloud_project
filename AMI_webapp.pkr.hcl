@@ -147,7 +147,7 @@ build {
   }
 
   provisioner "file" {
-    source      = "healthcheckapi.service"
+      source      = "healthcheckapi.service"
     destination = "/tmp/healthcheckapi.service"
   }
 
