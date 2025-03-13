@@ -151,7 +151,7 @@ build {
     destination = "/tmp/healthcheckapi.service"
   }
 
-  provisioners "shell" {
+  provisioner "shell" {
     inline = [
       "sudo mv /tmp/healthcheckapi.service /etc/systemd/system/healthcheckapi.service",
       "sudo systemctl daemon-reload",
