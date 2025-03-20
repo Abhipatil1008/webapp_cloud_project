@@ -89,9 +89,24 @@ public class FileController {
     }
 
     /**
-     * Block Unsupported Methods (DELETE, PUT, HEAD, OPTIONS, PATCH) on /v1/file
+     * GET /v1/file (without ID) → Return 400 Bad Request
      */
-    @RequestMapping(method = {RequestMethod.GET, RequestMethod.DELETE, RequestMethod.HEAD, RequestMethod.OPTIONS, RequestMethod.PATCH, RequestMethod.PUT})
+    @GetMapping
+    public ResponseEntity<Void> handleMissingFileIdGet() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+    }
+    /**
+     * DELETE /v1/file (without ID) → Return 400 Bad Request
+     */
+    @DeleteMapping
+    public ResponseEntity<Void> handleMissingFileIdDelete() {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+    }
+
+    /**
+     * Block Unsupported Methods (PUT, HEAD, OPTIONS, PATCH) on /v1/file
+     */
+    @RequestMapping(method = {RequestMethod.HEAD, RequestMethod.OPTIONS, RequestMethod.PATCH, RequestMethod.PUT})
     public ResponseEntity<Object> methodNotAllowed() {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body("405 Method Not Allowed");
     }
