@@ -13,7 +13,7 @@ jobs:
       mysql:
         image: mysql:8.0 
         env:
-          MYSQL_DATABASE: healthcheck-db
+          MYSQL_DATABASE: healthcheckdb
           MYSQL_USER: ${{ secrets.DB_USER }}
           MYSQL_PASSWORD: ${{ secrets.DB_PASSWORD }}
           MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
@@ -69,12 +69,12 @@ jobs:
       
       - name: Check if MySQL database exists
         run: |
-            echo "Checking if database healthcheck-db exists..."
+            echo "Checking if database healthcheckdb exists..."
             mysql -h 127.0.0.1 -u"${{ secrets.DB_USER }}" -p"${{ secrets.DB_PASSWORD }}" -e "SHOW DATABASES;"
 
       - name: Run tests
         env:
-          DB_NAME: healthcheck-db
+          DB_NAME: healthcheckdb
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_HOST: ${{ secrets.DB_HOST }}
