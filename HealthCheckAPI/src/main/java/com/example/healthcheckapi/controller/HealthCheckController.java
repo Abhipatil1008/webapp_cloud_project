@@ -74,7 +74,7 @@ public class HealthCheckController {
         }
     }
 
-    @RequestMapping(method={RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE})
+    @RequestMapping(method={RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.PATCH, RequestMethod.HEAD, RequestMethod.OPTIONS})
     public ResponseEntity<Void> methodNotAllowed() {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
                 .header("Cache-Control", "no-cache, no-store, must-revalidate")
