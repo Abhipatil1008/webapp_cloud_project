@@ -82,29 +82,11 @@ build {
       "echo '========================'",
       "echo 'Installing required software (Java, Maven, MySQL)...'",
       "echo '========================'",
-      "sudo apt-get install -y openjdk-17-jdk maven mysql-server unzip",
+      "sudo apt-get install -y openjdk-17-jdk maven mysql-client",
 
       # Verify installations
       "java -version",
       "mvn -version",
-
-      "echo '========================'",
-      "echo 'Configuring MySQL...'",
-      "echo '========================'",
-
-      # Ensure MySQL is running
-      "sudo systemctl start mysql",
-      "sudo systemctl enable mysql",
-
-      # Create database and user
-      "sudo mysql -e \"CREATE DATABASE IF NOT EXISTS healthcheck_db;\"",
-      "sudo mysql -e \"CREATE USER IF NOT EXISTS '${var.db_user}'@'localhost' IDENTIFIED BY '${var.db_password}';\"",
-      "sudo mysql -e \"GRANT ALL PRIVILEGES ON healthcheck_db.* TO '${var.db_user}'@'localhost';\"",
-      "sudo mysql -e \"FLUSH PRIVILEGES;\"",
-
-      "echo '========================'",
-      "echo 'MySQL database setup completed!'",
-      "echo '========================'",
 
       # Create a non-login system user
       "sudo useradd -r -m -s /usr/sbin/nologin csye6225",
@@ -136,13 +118,6 @@ build {
     inline = [
       "sudo mv /tmp/application.properties /home/csye6225/application.properties",
       "sudo chown csye6225:csye6225 /home/csye6225/application.properties"
-    ]
-  }
-
-  provisioner "shell" {
-    inline = [
-      "echo 'DB_USER=${var.db_user}' | sudo tee -a /etc/environment", # setting environment variables DB_USER & DB_PASSWORD, since they are present in the .properties
-      "echo 'DB_PASSWORD=${var.db_password}' | sudo tee -a /etc/environment"
     ]
   }
 

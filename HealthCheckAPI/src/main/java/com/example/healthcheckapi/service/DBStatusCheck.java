@@ -27,7 +27,7 @@ public class DBStatusCheck {
                 throw new SQLException("Connection Failed");
 
             }
-            System.out.println("Database connection unsuccessful");
+            System.out.println("Database connection successful");
         }catch (SQLException e){
             System.err.println("Database connection failed: " + e.getMessage());
             throw new RuntimeException("Database server is offline. Please check the DB server status");

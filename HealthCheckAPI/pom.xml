@@ -29,6 +29,26 @@
 	<properties>
 		<java.version>17</java.version>
 	</properties>
+	<!-- Define repositories here -->
+	<repositories>
+		<repository>
+			<id>central</id>
+			<url>https://repo.maven.apache.org/maven2</url>  <!-- Maven Central URL -->
+		</repository>
+	</repositories>
+	<!-- Dependency Management for BOM -->
+	<dependencyManagement>
+		<dependencies>
+			<!-- AWS SDK BOM to manage versions -->
+			<dependency>
+				<groupId>com.amazonaws</groupId>
+				<artifactId>aws-java-sdk-bom</artifactId>
+				<version>1.12.720</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 	<dependencies>
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
@@ -38,7 +58,7 @@
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
-
+		<!-- MySQL Driver, change this to mysql, mysql-connector-java if needed -->
 		<dependency>
 			<groupId>com.mysql</groupId>
 			<artifactId>mysql-connector-j</artifactId>
@@ -70,8 +90,20 @@
 			<artifactId>junit-jupiter</artifactId>
 			<scope>test</scope>
 		</dependency>
-	</dependencies>
+		<!-- AWS SDK for S3 -->
+		<dependency>
+			<groupId>com.amazonaws</groupId>
+			<artifactId>aws-java-sdk-s3</artifactId>
+			<version>1.12.720</version>
+		</dependency>
 
+		<!-- AWS SDK Core (Needed for some common requests) -->
+		<dependency>
+			<groupId>com.amazonaws</groupId>
+			<artifactId>aws-java-sdk-core</artifactId>
+			<version>1.12.720</version>
+		</dependency>
+	</dependencies>
 	<build>
 		<plugins>
 			<plugin>
