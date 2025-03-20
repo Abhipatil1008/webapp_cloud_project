@@ -119,7 +119,7 @@ build {
       "sudo mv /tmp/application.properties /home/csye6225/application.properties",
       "sudo chown csye6225:csye6225 /home/csye6225/application.properties"
     ]
-  } 
+  }
 
   provisioner "file" {
     source      = "healthcheckapi.service"

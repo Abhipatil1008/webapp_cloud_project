@@ -1,5 +1,6 @@
 package com.example.healthcheckapi.service;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 import com.amazonaws.auth.DefaultAWSCredentialsProviderChain;
@@ -14,10 +15,13 @@ import java.util.UUID;
 
 @Service
 public class S3Service {
-    private final String bucketName = System.getenv("S3_BUCKET");
+    private final String bucketName;
     private final AmazonS3 s3Client;
-    private final String region = System.getenv("AWS_REGION");
-    public S3Service() {
+    private final String region;
+    public S3Service(@Value("${AWS_REGION}") String region,
+                     @Value("${S3_BUCKET}") String bucketName) {
+        this.bucketName = bucketName;
+        this.region = region;
         this.s3Client = AmazonS3ClientBuilder.standard()
                 .withCredentials(new DefaultAWSCredentialsProviderChain())
                 .withRegion(region)

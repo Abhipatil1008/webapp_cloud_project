@@ -58,9 +58,14 @@ jobs:
             DB_USER: ${{ secrets.DB_USER }}
             DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
             DB_HOST: ${{ secrets.DB_HOST }}
+            AWS_REGION: ${{ secrets.AWS_REGION }}
+            S3_BUCKET: ${{ secrets.S3_BUCKET }}
         run: |
             echo "DB_USER: ${DB_USER}"
             echo "DB_PASSWORD length: ${#DB_PASSWORD}"
+            echo "DB_HOST: ${DB_HOST}"
+            echo "AWS_REGION: ${AWS_REGION}"
+            echo "S3_BUCKET: ${S3_BUCKET}"
       
       - name: Check if MySQL database exists
         run: |
@@ -73,6 +78,8 @@ jobs:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_HOST: ${{ secrets.DB_HOST }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          S3_BUCKET: ${{ secrets.S3_BUCKET }}
           SPRING_PROFILES_ACTIVE: "ci"
         run: mvn test
         working-directory: ./HealthCheckAPI
