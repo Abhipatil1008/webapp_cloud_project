@@ -64,7 +64,7 @@ public class FileController {
      * Get File Metadata by ID (Only GET allowed)
      */
     @GetMapping("/{id}")
-    public ResponseEntity<FileMetadata> getFileMetadata(@PathVariable Long id) {
+    public ResponseEntity<FileMetadata> getFileMetadata(@PathVariable String id) {
         Optional<FileMetadata> file = fileRepository.findById(id);
         return file
                 .map(f -> ResponseEntity.ok(f)) // 'f' is of type FileMetadata
@@ -76,7 +76,7 @@ public class FileController {
      * Delete File by ID (Only DELETE allowed)
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Object> deleteFile(@PathVariable Long id) {
+    public ResponseEntity<Object> deleteFile(@PathVariable String id) {
         return fileRepository.findById(id).map(file -> {
             // Delete file from S3
             s3Service.deleteFileFromS3(file.getS3Key());
