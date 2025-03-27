@@ -83,9 +83,11 @@ build {
       "echo 'Installing required software (Java, Maven, MySQL)...'",
       "echo '========================'",
       "sudo apt-get install -y openjdk-17-jdk maven",
-      "sudo apt-get install -y amazon-cloudwatch-agent",
+      "wget -q https://s3.amazonaws.com/amazoncloudwatch-agent/ubuntu/amd64/latest/amazon-cloudwatch-agent.deb",
+      "sudo dpkg -i amazon-cloudwatch-agent.deb || sudo apt-get install -f -y",
 
       # Verify installations
+      "rm amazon-cloudwatch-agent.deb",
       "java -version",
       "mvn -version",
       "sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -h",
