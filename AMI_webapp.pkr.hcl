@@ -82,11 +82,13 @@ build {
       "echo '========================'",
       "echo 'Installing required software (Java, Maven, MySQL)...'",
       "echo '========================'",
-      "sudo apt-get install -y openjdk-17-jdk maven mysql-client",
+      "sudo apt-get install -y openjdk-17-jdk maven",
+      "sudo apt-get install -y amazon-cloudwatch-agent",
 
       # Verify installations
       "java -version",
       "mvn -version",
+      "sudo /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -h",
 
       # Create a non-login system user
       "sudo useradd -r -m -s /usr/sbin/nologin csye6225",
