@@ -13,15 +13,25 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Timer;
+
 @RestController
 @RequestMapping("/v1/file")
 public class FileController {
     private final S3Service s3Service;
     private final FileMetadataRepository fileRepository;
+    private static final Logger logger = LoggerFactory.getLogger(HealthCheckController.class);
 
-    public FileController(S3Service s3Service, FileMetadataRepository fileRepository) {
+    private final MeterRegistry meterRegistry;
+
+    public FileController(S3Service s3Service, FileMetadataRepository fileRepository, MeterRegistry meterRegistry) {
         this.s3Service = s3Service;
         this.fileRepository = fileRepository;
+        this.meterRegistry = meterRegistry;
     }
 
     /**
@@ -29,6 +39,8 @@ public class FileController {
      */
     @PostMapping
     public ResponseEntity<Object> uploadFile(@RequestParam("profilePic") MultipartFile file) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.calls", "endpoint", "/v1/file", "method", "POST").increment();
         if (file.isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Bad Request: No file uploaded.");
         }
@@ -39,9 +51,12 @@ public class FileController {
             String s3Key = fileId + "_" + file.getOriginalFilename(); // Unique S3 key
 
             // Upload file to S3
+            Timer.Sample s3UploadSample = Timer.start(meterRegistry);
             String fileUrl = s3Service.uploadFileToS3(file, s3Key);
+            s3UploadSample.stop(meterRegistry.timer("aws.s3.call.upload", "operation", "upload"));
 
             // Save metadata in RDS
+            Timer.Sample dbSample = Timer.start(meterRegistry);
             FileMetadata metadata = new FileMetadata(
                     fileId,
                     file.getOriginalFilename(),
@@ -52,11 +67,14 @@ public class FileController {
                     LocalDate.now()
             );
             fileRepository.save(metadata);
+            dbSample.stop(meterRegistry.timer("db.query.time.201", "operation", "save"));
 
             // Return JSON response
             return ResponseEntity.status(HttpStatus.CREATED).body(metadata);
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Error uploading file.");
+        }finally {
+            sample.stop(meterRegistry.timer("api.response.time.201", "endpoint", "/v1/file", "method", "POST"));
         }
     }
 
@@ -65,7 +83,12 @@ public class FileController {
      */
     @GetMapping("/{id}")
     public ResponseEntity<FileMetadata> getFileMetadata(@PathVariable String id) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.calls", "endpoint", "/v1/file/{id}", "method", "GET").increment();
+        //starting timer for db operation
+        Timer.Sample dbSample = Timer.start(meterRegistry);
         Optional<FileMetadata> file = fileRepository.findById(id);
+        dbSample.stop(meterRegistry.timer("db.query.time", "operation", "findById"));
         return file
                 .map(f -> ResponseEntity.ok(f)) // 'f' is of type FileMetadata
                 .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body(new FileMetadata())); // Assuming FileMetadata has a constructor to handle error messages
@@ -77,13 +100,20 @@ public class FileController {
      */
     @DeleteMapping("/{id}")
     public ResponseEntity<Object> deleteFile(@PathVariable String id) {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.calls", "endpoint", "/v1/file/{id}", "method", "DELETE").increment();
         return fileRepository.findById(id).map(file -> {
             // Delete file from S3
+            Timer.Sample s3DeleteSample = Timer.start(meterRegistry);
             s3Service.deleteFileFromS3(file.getS3Key());
+            s3DeleteSample.stop(meterRegistry.timer("aws.s3.call.time", "operation", "delete"));
 
             // Remove metadata from database
+            Timer.Sample dbSample = Timer.start(meterRegistry);
             fileRepository.delete(file);
+            dbSample.stop(meterRegistry.timer("db.query.time", "operation", "delete"));
 
+            sample.stop(meterRegistry.timer("api.response.time", "endpoint", "/v1/file/{id}", "method", "DELETE"));
             return ResponseEntity.status(HttpStatus.NO_CONTENT).build(); // 204 No Content
         }).orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).body("File not found."));
     }
@@ -93,14 +123,28 @@ public class FileController {
      */
     @GetMapping
     public ResponseEntity<Void> handleMissingFileIdGet() {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.calls", "endpoint", "/v1/file", "method", "GET").increment();
+        try {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }finally {
+            sample.stop(meterRegistry.timer("api.response.time", "endpoint", "/v1/file", "method", "GET", "status", "400"));
+        }
+
     }
     /**
      * DELETE /v1/file (without ID) → Return 400 Bad Request
      */
     @DeleteMapping
     public ResponseEntity<Void> handleMissingFileIdDelete() {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.calls", "endpoint", "/v1/file", "method", "DELETE").increment();
+        try {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
+        }finally {
+            sample.stop(meterRegistry.timer("api.response.time", "endpoint", "/v1/file", "method", "DELETE", "status", "400"));
+        }
+
     }
 
     /**
@@ -108,7 +152,14 @@ public class FileController {
      */
     @RequestMapping(method = {RequestMethod.HEAD, RequestMethod.OPTIONS, RequestMethod.PATCH, RequestMethod.PUT})
     public ResponseEntity<Object> methodNotAllowed() {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body("405 Method Not Allowed");
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.method_not_allowed", "endpoint", "/v1/file").increment();
+        try{
+            return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body("405 Method Not Allowed");
+        }finally {
+            sample.stop(meterRegistry.timer("api.response.time", "endpoint", "/v1/file", "status", "405"));
+        }
+
     }
 
     /**
@@ -116,7 +167,14 @@ public class FileController {
      */
     @RequestMapping(value = "/{id}", method = {RequestMethod.HEAD, RequestMethod.OPTIONS, RequestMethod.PATCH, RequestMethod.PUT, RequestMethod.POST})
     public ResponseEntity<Object> methodNotAllowedForFileId() {
-        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body("405 Method Not Allowed");
+        Timer.Sample sample = Timer.start(meterRegistry);
+        meterRegistry.counter("api.method_not_allowed", "endpoint", "/v1/file/{id}").increment();
+        try{
+            return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body("405 Method Not Allowed");
+        }finally {
+            sample.stop(meterRegistry.timer("api.response.time", "endpoint", "/v1/file/{id}", "status", "405"));
+        }
+
     }
 
 }

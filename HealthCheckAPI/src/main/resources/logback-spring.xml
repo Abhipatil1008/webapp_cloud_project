@@ -1,0 +1,30 @@
+<configuration>
+    <!-- Console appender for local development -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- File appender to write logs to /var/log/csye6225/healthcheckapi.log -->
+    <appender name="FILE" class="ch.qos.logback.core.FileAppender">
+        <file>/home/csye6225/healthcheckapi.log</file>
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <pattern>
+                {
+                "timestamp": "%date{yyyy-MM-dd'T'HH:mm:ss.SSSZ}",
+                "level": "%level",
+                "message": "%message",
+                "logger_name": "%logger",
+                "exception": "%ex"
+                }
+            </pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <!-- Log to both console and file -->
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="FILE"/>
+    </root>
+</configuration>
