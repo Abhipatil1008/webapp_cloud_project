@@ -39,30 +39,36 @@ public class HealthCheckController {
     @GetMapping
     public ResponseEntity<Void> performHealthCheck(@RequestBody(required = false) String payload,
                @RequestParam Map<String, String> queryParams) {
+        logger.trace("Entered performHealthCheck method");
 
+        logger.debug("Received payload: {}", payload);
+        logger.debug("Query params received: {}", queryParams);
         // Start the timer for the request
         Timer.Sample sample = Timer.start(meterRegistry);
         // Increment the API call counter
         meterRegistry.counter("api.calls.200", "endpoint", "/healthz").increment();
 
         if (payload != null && !payload.isEmpty()) {
-            logger.info("Payload is not empty. Bad request");
+            logger.warn("Payload is not empty for healthz endpoint. Returning 400.");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
 
         if (!queryParams.isEmpty()){
-
+            logger.warn("Query params should not be provided. Returning 400.");
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
         }
         try (Connection connection = dataSource.getConnection()) {
+            logger.debug("Checking DB connection validity...");
             //Timer.Sample dbSample = Timer.start(meterRegistry);
             if (!connection.isValid(2)) { // 2 seconds timeout
+                logger.error("Database connection is invalid. Returning 503.");
                 return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                         .header("Cache-Control", "no-cache, no-store, must-revalidate")
                         .header("Pragma", "no-cache")
                         .header("X-Content-Type-Options", "nosniff")
                         .build();
             }
+            logger.debug("Database connection is valid.");
             //dbSample.stop(meterRegistry.timer("db.query.time", "operation", "isValid"));
         } catch (SQLException e) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
@@ -74,6 +80,7 @@ public class HealthCheckController {
 
 
         try{
+            logger.debug("Creating new health check entity...");
             Timer.Sample dbInsertSample = Timer.start(meterRegistry);
             HealthCheck healthCheck = new HealthCheck();
             healthCheckRepository.save(healthCheck);
@@ -86,6 +93,8 @@ public class HealthCheckController {
                     .build();
 
         }catch (Exception e){
+            logger.error("Error saving health check record:{}", e.getMessage());
+            logger.error("FATAL: Health check save failed, this may impact monitoring!");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                     .header("Cache-Control", "no-cache, no-store, must-revalidate")
                     .header("Pragma", "no-cache")
@@ -94,7 +103,9 @@ public class HealthCheckController {
         }finally {
             // Stop the timer and record the duration
             sample.stop(meterRegistry.timer("api.response.time.200", "endpoint", "/healthz"));
+            logger.trace("Exiting performHealthCheck method");
         }
+
     }
 
     @RequestMapping(method={RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE, RequestMethod.PATCH, RequestMethod.HEAD, RequestMethod.OPTIONS})
