@@ -95,7 +95,7 @@ build {
       # Create a non-login system user
       "sudo useradd -r -m -s /usr/sbin/nologin csye6225",
 
-      # Create application directory and set permission
+      # Create application directory and set  permission
       "sudo mkdir -p /opt/healthcheckapi",
       "sudo chown -R csye6225:csye6225 /opt/healthcheckapi"
     ]
