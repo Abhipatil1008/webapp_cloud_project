@@ -121,6 +121,61 @@ jobs:
               echo "No GCP Image found!"
             exit 1
             fi
+      
+      - name: Switch to DEMO credentials
+        uses: aws-actions/configure-aws-credentials@v1
+        with:
+              aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID_DEMO }}
+              aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY_DEMO }}
+              aws-region: ${{ secrets.AWS_REGION }}
+    
+      - name: Create new Launch Template version with latest AMI
+        run: |
+              AMI_ID=$(aws ec2 describe-images --owners self \
+                --filters Name=name,Values=healthcheckapi-image-* \
+                --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' \
+                --output text)
+    
+              echo "Creating new LT version with AMI: $AMI_ID"
+    
+              aws ec2 create-launch-template-version \
+                --launch-template-name csye6225-webapp-launch-template \
+                --source-version 1 \
+                --launch-template-data "{\"ImageId\":\"$AMI_ID\"}"
+    
+      - name: Trigger Auto Scaling Group Instance Refresh
+        run: |
+              aws autoscaling start-instance-refresh \
+                --auto-scaling-group-name csye6225-asg \
+                --strategy Rolling
+    
+      - name: Wait for Instance Refresh Completion
+        run: |
+              REFRESH_ID=$(aws autoscaling describe-instance-refreshes \
+                --auto-scaling-group-name csye6225-asg \
+                --query "InstanceRefreshes[0].InstanceRefreshId" \
+                --output text)
+    
+              echo "Waiting for instance refresh to complete (ID: $REFRESH_ID)..."
+    
+              while true; do
+                STATUS=$(aws autoscaling describe-instance-refreshes \
+                  --auto-scaling-group-name csye6225-asg \
+                  --query "InstanceRefreshes[?InstanceRefreshId=='$REFRESH_ID'].Status" \
+                  --output text)
+    
+                echo "Refresh Status: $STATUS"
+    
+                if [[ "$STATUS" == "Successful" ]]; then
+                  echo "Instance Refresh completed "
+                  exit 0
+                elif [[ "$STATUS" == "Failed" || "$STATUS" == "Cancelled" ]]; then
+                  echo "Instance Refresh failed "
+                  exit 1
+                fi
+    
+                sleep 20
+              done
 
       # Step 8: Clean up (optional but recommended)
       - name: Clean up temporary files
