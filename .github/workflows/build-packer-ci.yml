@@ -131,7 +131,7 @@ jobs:
     
       - name: Create new Launch Template version with latest AMI
         run: |
-              AMI_ID=$(aws ec2 describe-images --owners self \
+              AMI_ID=$(aws ec2 describe-images --executable-users self \
                 --filters Name=name,Values=healthcheckapi-image-* \
                 --query 'Images | sort_by(@, &CreationDate) | [-1].ImageId' \
                 --output text)
