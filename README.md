@@ -74,3 +74,37 @@ Postman or Curl (for testing API calls)
 # Conclusion
 
 This Health Check API ensures that your application can detect failures and prevent sending traffic to unhealthy instances, improving system reliability and user experience.
+
+
+## SSL Certificate Setup
+
+For the demo environment, an SSL certificate obtained from Namecheap was manually imported into AWS Certificate Manager.
+
+The following AWS CLI command was used to import the SSL certificate:
+
+```bash
+aws acm import-certificate \
+  --certificate fileb://demo_abhishekpatil_me.crt \
+  --private-key fileb://demo_abhishekpatil_me.key \
+  --certificate-chain fileb://demo_abhishekpatil_me.ca-bundle \
+  --region us-east-1
+  ```
+
+#
+## CI/CD Workflow Summary
+
+This project uses GitHub Actions to implement a complete CI/CD pipeline for the HealthCheck API.
+
+The pipeline performs the following steps upon merging a pull request:
+- Builds and packages the Spring Boot application into a `.jar`
+- Creates a custom AMI using HashiCorp Packer
+- Shares the AMI with the demo AWS account
+- Creates a new version of the EC2 Launch Template with the latest AMI
+- Performs a rolling instance refresh of the Auto Scaling Group
+- Waits for all new instances to be healthy before marking the workflow as complete
+
+> **Note:**  *To see the CI/CD pipeline in action, terraform apply should be run using the demo profile. This ensures that the infrastructure is created using an existing launch template that references a pre-built AMI.*
+
+To demonstrate the CI/CD pipeline, a new `/cicd` endpoint was added and merged via PR. Once the workflow completed, the updated endpoint became accessible through the Load Balancer DNS: 
+https://demo.abhishekpatil.me/cicd .
+This new endpoint is a copy /healthz endpoint.
